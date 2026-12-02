@@ -79,7 +79,7 @@ public class KnowledgeVectorService {
         SearchRequest searchRequest = SearchRequest.builder()
                 .query(query)
                 .topK(topK)
-                .similarityThreshold(0.65)
+                .similarityThreshold(0.50)
                 .build();
 
         List<Document> results =

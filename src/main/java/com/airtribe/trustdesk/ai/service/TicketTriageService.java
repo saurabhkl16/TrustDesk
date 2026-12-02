@@ -126,6 +126,41 @@ public class TicketTriageService {
             );
         }
 
+        if (message.contains("arrived damaged")
+                || message.contains("received damaged")
+                || message.contains("damaged product")
+                || message.contains("arrived broken")) {
+
+            return new TicketTriageResponse(
+                    "refund",
+                    "medium",
+                    false,
+                    null
+            );
+        }
+
+        boolean trackingNotMoving =
+                message.contains("tracking has not moved")
+                        || message.contains("no tracking movement")
+                        || message.contains("tracking has not updated")
+                        || message.contains("tracking hasn't moved");
+
+        boolean prolongedDelay =
+                message.contains("5 business days")
+                        || message.contains("6 business days")
+                        || message.contains("7 business days")
+                        || message.contains("five business days")
+                        || message.contains("six business days");
+
+        if (trackingNotMoving && prolongedDelay) {
+            return new TicketTriageResponse(
+                    "shipping",
+                    "high",
+                    false,
+                    null
+            );
+        }
+
         return null;
     }
 }
