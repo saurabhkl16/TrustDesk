@@ -1,6 +1,6 @@
 # TrustDesk – AI Support Operations Agent
 
-An AI-powered customer support operations platform built using Java 21 and Spring Boot.
+An AI-powered customer support operations platform built using Java 21, Spring Boot and Angular.
 
 ## Overview
 
