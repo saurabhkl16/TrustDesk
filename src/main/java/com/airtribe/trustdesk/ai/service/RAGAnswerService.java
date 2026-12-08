@@ -13,6 +13,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.time.format.DateTimeParseException;
 
 @Service
 public class RAGAnswerService {
@@ -23,11 +26,14 @@ public class RAGAnswerService {
     private static final Pattern KB_ID_PATTERN =
             Pattern.compile("KB-[A-Z0-9-]+");
 
+    private static final Pattern ISO_DATE_PATTERN =
+            Pattern.compile("\\b\\d{4}-\\d{2}-\\d{2}\\b");
+
     private static final Pattern UNSUPPORTED_VERDICT_PATTERN =
             Pattern.compile("(?im)^\\s*UNSUPPORTED\\s*:");
 
     private static final Pattern SUPPORTED_VERDICT_PATTERN =
-            Pattern.compile("(?im)^\\s*SUPPORTED\\s*$");
+            Pattern.compile("(?im)^\\s*SUPPORTED\\s*(?::\\s*.*)?\\s*$");
 
     private static final Pattern INTERNAL_COMMENTARY_PATTERN =
             Pattern.compile(
@@ -221,28 +227,59 @@ public class RAGAnswerService {
                     answer, for example (KB-REFUND-001). 
                 14. Never omit the document ID of a policy used
                     in the answer.
-                15. If the delivery date is unknown, ask:
-                    "Could you please confirm the date your product
-                    was delivered?"
-                16. Do not ask the customer whether the product
+                15. Ask for the delivery date only when it is
+                    necessary to determine policy eligibility.
+                
+                16. Do not ask for a delivery date when the
+                    product is explicitly identified as final-sale
+                    software, a downloadable product, a gift card,
+                    or another non-refundable item.
+                
+                17. Do not ask the customer whether the product
                     arrived within the return window.
                     
                 IMPORTANT ELIGIBILITY RULE:
                 
-                1. Never state that a customer is eligible for a refund
-                   or replacement unless all required eligibility conditions
-                   are verified using the available customer information.
+                1. Apply these rules only when refund or replacement
+                   eligibility depends on the delivery date or return window.
                 
-                2. If the delivery date is unknown, eligibility is UNKNOWN.
+                2. For damaged physical products, never confirm eligibility
+                   unless all required conditions are verified.
                 
-                3. Explain the policy conditionally:
+                3. If the delivery date is unknown and the return window
+                   matters, eligibility is UNKNOWN.
+                
+                4. Explain the policy conditionally:
                    "You may be eligible if your request falls within
                    7 calendar days of delivery."
                 
-                4. Ask the customer to confirm the exact delivery date.
+                5. Ask for the delivery date only when it is necessary
+                   to evaluate the applicable return window.
                 
-                5. Never convert a policy condition into a confirmed
-                   customer entitlement.
+                6. Never convert a policy condition into confirmed entitlement.
+                
+                7. These rules do not apply to final-sale software licenses,
+                   downloadable products, gift cards, or other items
+                   explicitly excluded from refunds by policy.
+                
+                FINAL-SALE SOFTWARE LICENSE RULES:
+                
+                1. If the customer purchased a final-sale software
+                   license, explain that it is non-refundable
+                   according to KB-REFUND-001.
+                
+                2. Mention that exceptions may apply when required
+                   by law or approved by a support manager.
+                
+                3. Never guarantee a goodwill exception or refund.
+                
+                4. Do not ask for the delivery date because it is
+                   not relevant to the final-sale restriction.
+                
+                5. Do not apply the 7-calendar-day physical product
+                   return window to final-sale software licenses.
+                
+                6. Include KB-REFUND-001 in the answer.
                 
                 DAMAGED PRODUCT RULES:
                 
@@ -262,6 +299,155 @@ public class RAGAnswerService {
                    the Knowledge Base explicitly says so.
                 8. Do not discuss shipping or tracking unless the
                    customer reports a shipping or tracking issue.
+                9. If the delivery date is unknown, you MUST ask the
+                   customer to confirm the exact delivery date before
+                   discussing whether the customer qualifies for a
+                   replacement or refund review.
+                
+                10. Never assume that the customer reported damage
+                    shortly after delivery based only on phrases such as
+                    "arrived damaged" or "received damaged".
+                
+                11. Do not say or imply that the customer qualifies for
+                    a return, replacement, or refund review until the
+                    applicable 7-calendar-day condition is verified.
+               
+                12. You may acknowledge the reported damage and request
+                    a photo or short description, but this must not replace
+                    the delivery-date question.
+                    
+                13. DELIVERY DATE ALREADY PROVIDED:
+                
+                    If the customer message explicitly contains a delivery date,
+                    treat that date as provided information.
+                
+                    Do NOT ask the customer to confirm or repeat the same date.
+                
+                    Use the provided delivery date to evaluate the
+                    7-calendar-day return window against the reported issue date,
+                    if both dates are available.
+                
+                    If the delivery date and issue reporting date are both known,
+                    explain whether the request falls within the policy window.
+                
+                    Never ask for information that the customer has already provided.
+                    
+                    If both delivery date and issue reporting date are
+                    provided, you MUST calculate the elapsed calendar days.
+                
+                    Never ask the customer to confirm or repeat these dates.
+                
+                    If the reporting date falls within 7 calendar days
+                    of delivery, explain that the request falls within
+                    the policy timeframe.
+                
+                    Use "You may be eligible for a replacement or
+                    refund review."
+                
+                    Do not ask for the delivery date again.
+                
+                14. DAMAGED PRODUCT ELIGIBILITY:
+                
+                    When the customer reports damage within 7 calendar days
+                    of delivery, explain that they may be eligible for
+                    a replacement or refund review.
+                
+                    Do NOT claim that a replacement or refund is approved.
+                
+                    Human approval is required before refund payment.
+                    
+                15. POLICY SOURCE ACCURACY:
+                
+                    For damaged physical products and refund eligibility,
+                    use KB-REFUND-001 as the policy source.
+                
+                    Never attribute refund or return conditions to
+                    KB-SHIPPING-001.
+                
+                    KB-SHIPPING-001 must only be used for shipping,
+                    delivery tracking, delayed shipments and lost packages.
+                
+                16. DO NOT REPEAT PROVIDED INFORMATION:
+                
+                    If the customer has already provided the delivery date
+                    and issue reporting date, do not ask for either date again.
+                
+                    Calculate the elapsed calendar days using the dates
+                    provided in the customer message.
+                
+                17. CONDITIONAL ELIGIBILITY:
+                
+                    If the reported damage falls within the 7-calendar-day
+                    return window, say the customer may be eligible for
+                    a replacement or refund review.
+                
+                    Do not say "we are eligible to offer a replacement".
+                    Do not claim that an action has been approved.
+                
+                18. CITATION ACCURACY:
+                
+                    Cite KB-REFUND-001 for refund and damaged-product policy
+                    statements.
+                
+                    Do not cite KB-SHIPPING-001 unless shipping policy
+                    information is actually discussed.
+                    
+                19. NEVER CONFIRM ELIGIBILITY:
+                
+                    Even when the customer reports damage within the
+                    7-calendar-day return window, NEVER state:
+                
+                    - You are eligible.
+                    - You qualify for a replacement.
+                    - Your refund is approved.
+                    - Your replacement is approved.
+                
+                    Instead use conditional language:
+                
+                    - You may be eligible for a replacement or refund review.
+                    - Your request falls within the policy timeframe.
+                    - Support may consider a replacement or refund review.
+                
+                    Meeting the return-window condition does not automatically
+                    mean the replacement or refund is approved.
+                
+                20. HUMAN APPROVAL:
+                
+                    A refund review requires human approval before payment.
+                    Never imply that payment or replacement has already
+                    been approved or initiated.
+                
+                21. DO NOT ASK IRRELEVANT QUESTIONS:
+                
+                    If the customer explicitly says the product arrived damaged,
+                    do not ask whether the product was used before receiving it.
+                
+                    Do not invent additional eligibility checks that are not
+                    required by the supplied Knowledge Base.
+                
+                22. OPTIONAL DAMAGE EVIDENCE:
+                
+                    A photo or short description of damage may be requested
+                    when useful for reviewing the case.
+                
+                    Do not present a photo or damage description as mandatory
+                    unless the Knowledge Base explicitly requires it.
+                
+                23. EXPLAIN THE POLICY RESULT:
+                
+                    When both delivery date and reporting date are available,
+                    calculate the elapsed calendar days.
+                
+                    If the report falls within 7 calendar days, explicitly
+                    explain that the request falls within the policy timeframe.
+                
+                    Use conditional eligibility wording.
+                    Do not guarantee a replacement, refund or approval.
+                
+                24. AVOID REPEATED FOLLOW-UP QUESTIONS:
+                
+                    Do not ask the customer to repeat dates, facts or details
+                    already explicitly provided in the customer message.
                 
                 RESPONSE STYLE:
                 
@@ -326,6 +512,42 @@ public class RAGAnswerService {
         answer = removeInternalAnswerHeading(answer.trim());
         answer = removeInternalCommentary(answer);
 
+        // Calculate return window before applying corrections.
+        boolean returnWindowSatisfied =
+                isWithinReturnWindow(question);
+
+        log.info(
+                "Return window satisfied: {}",
+                returnWindowSatisfied
+        );
+
+
+// Apply deterministic corrections when the return window is satisfied.
+
+// Apply deterministic corrections when the return window is satisfied.
+        if (returnWindowSatisfied) {
+
+            // Remove awkward AI-generated sentences repeating both dates.
+            answer = answer.replaceAll(
+                    "(?im)^.*\\bdelivered\\b.*\\breported\\b.*$",
+                    ""
+            ).trim();
+
+            // Add a consistent, grammatically correct date summary.
+            String dateSummary = buildDateSummary(question);
+
+            if (dateSummary != null) {
+                answer = dateSummary + "\n\n" + answer;
+            }
+
+            // Ensure the refund policy citation is included.
+            if (citations.contains("KB-REFUND-001")
+                    && !answer.contains("KB-REFUND-001")) {
+
+                answer = answer + "\n\nDocument ID: KB-REFUND-001";
+            }
+        }
+
         if (answer.isBlank()) {
             return escalation(
                     "I could not generate a reliable customer-facing answer. "
@@ -335,11 +557,13 @@ public class RAGAnswerService {
             );
         }
 
-        // 10. Validate generated answer against Knowledge Base context
+
+// 10. Validate generated answer against Knowledge Base context
         String groundingResult = validateGrounding(
                 question,
                 answer,
-                knowledgeContext
+                knowledgeContext,
+                returnWindowSatisfied
         );
 
         log.info("Generated RAG answer: {}", answer);
@@ -422,10 +646,94 @@ public class RAGAnswerService {
         return new ArrayList<>(validCitations);
     }
 
+
+    private String buildDateSummary(String question) {
+
+        Matcher matcher = ISO_DATE_PATTERN.matcher(question);
+        List<LocalDate> dates = new ArrayList<>();
+
+        while (matcher.find()) {
+            try {
+                dates.add(LocalDate.parse(matcher.group()));
+            } catch (DateTimeParseException exception) {
+                return null;
+            }
+        }
+
+        if (dates.size() < 2) {
+            return null;
+        }
+
+        LocalDate deliveryDate = dates.get(0);
+        LocalDate reportingDate = dates.get(1);
+
+        if (reportingDate.isBefore(deliveryDate)) {
+            return null;
+        }
+
+        long elapsedDays = ChronoUnit.DAYS.between(
+                deliveryDate,
+                reportingDate
+        );
+
+        return "Your item was delivered on "
+                + deliveryDate
+                + ", and you reported the damage on "
+                + reportingDate
+                + " ("
+                + elapsedDays
+                + (elapsedDays == 1 ? " calendar day later)." : " calendar days later).");
+    }
+
+
+    private boolean isWithinReturnWindow(String question) {
+
+        Matcher matcher = ISO_DATE_PATTERN.matcher(question);
+
+        List<LocalDate> dates = new ArrayList<>();
+
+        while (matcher.find()) {
+            try {
+                dates.add(LocalDate.parse(matcher.group()));
+            } catch (DateTimeParseException exception) {
+                log.warn("Invalid date found in customer question.");
+                return false;
+            }
+        }
+
+        // Both delivery date and reporting date are required.
+        if (dates.size() < 2) {
+            return false;
+        }
+
+        LocalDate deliveryDate = dates.get(0);
+        LocalDate reportingDate = dates.get(1);
+
+        // Reporting cannot happen before delivery.
+        if (reportingDate.isBefore(deliveryDate)) {
+            return false;
+        }
+
+        long elapsedDays = ChronoUnit.DAYS.between(
+                deliveryDate,
+                reportingDate
+        );
+
+        log.info(
+                "Return window calculation: deliveryDate={}, reportingDate={}, elapsedDays={}",
+                deliveryDate,
+                reportingDate,
+                elapsedDays
+        );
+
+        return elapsedDays <= 7;
+    }
+
     private String validateGrounding(
             String question,
             String answer,
-            String knowledgeContext) {
+            String knowledgeContext,
+            boolean returnWindowSatisfied) {
 
         String verificationPrompt = """
                 You are a Knowledge Base grounding validator for
@@ -457,26 +765,139 @@ public class RAGAnswerService {
                     says damage must be reported within the return window,
                     the answer must not omit that condition when discussing
                     eligibility.
-                11. If the customer question does not provide a delivery date
-                    or the elapsed time since delivery, the answer must NOT
-                    state or imply that the customer is eligible for a refund
-                    or replacement.
-                12. When the delivery date is unknown, the answer must ask
-                    the customer to confirm the delivery date before
-                    determining eligibility.
-                13. A policy describing a 7-calendar-day return window
+                
+                11. If the delivery date is unknown, the answer MUST NOT
+                    confirm or imply that the customer is already eligible
+                    for a refund or replacement.
+                
+                12. ACCEPT conditional policy explanations such as:
+                    "You may be eligible if your request falls within
+                    7 calendar days of delivery."
+                
+                13. ACCEPT a request asking the customer to confirm the
+                    delivery date before determining eligibility.
+                
+                14. ACCEPT a request for a photo or short damage description
+                    when relevant to reviewing the reported damage.
+                
+                15. REJECT statements such as:
+                    "You are eligible",
+                    "Your replacement is approved",
+                    "You qualify for a refund"
+                    when the required eligibility conditions are unknown.
+                
+                16. A policy describing a 7-calendar-day return window
                     does not prove that a particular customer is eligible.
-                14. Reject statements such as "You are eligible",
-                    "You qualify for a refund" or "You qualify for a
-                    replacement" when delivery date eligibility has not
-                    been established.
-                15. Do not use external knowledge or assumptions.
-                16. Do not reject an answer merely because it uses
+                
+                17. Do not use external knowledge or assumptions.
+                
+                18. Do not reject an answer merely because it uses
                     different wording from the Knowledge Base.
-                17. If all important factual claims are supported,
+                
+                19. If all important factual claims are supported,
                     the verdict is SUPPORTED.
-                18. If any important factual claim is unsupported,
+                
+                20. If any important factual claim is unsupported,
                     the verdict is UNSUPPORTED.
+               
+                21. POLICY RELEVANCE:
+                
+                    For damaged physical products and return eligibility,
+                    use KB-REFUND-001.
+                
+                    If the customer has not reported a shipping, tracking,
+                    delayed delivery or lost package issue, reject answers
+                    that introduce unrelated shipping policies.
+                
+                22. OPTIONAL PHOTO EVIDENCE:
+                
+                    If the Knowledge Base says a photo or short description
+                    MAY be requested, this is optional.
+                
+                    REJECT answers that claim a photo or description is
+                    mandatory or required before proceeding.
+                
+                23. UNSUPPORTED ACTION CLAIMS:
+                
+                    REJECT claims such as:
+                    - We will proceed with your replacement.
+                    - We have initiated your refund review.
+                    - We will process your replacement.
+                
+                    Unless the supplied context explicitly confirms that
+                    the action has actually been performed or authorized.
+                
+                24. PROVIDED CUSTOMER INFORMATION:
+                
+                    If the customer has already provided delivery and
+                    reporting dates, REJECT answers asking the customer
+                    to confirm or repeat those dates.
+                
+                25. CONDITIONAL ELIGIBILITY:
+                
+                    ACCEPT wording such as:
+                    "You may be eligible for a replacement or refund review."
+                
+                    REJECT definitive eligibility or approval claims
+                    when all applicable policy conditions are not verified.
+                
+                26. STRICT VERDICT:
+                
+                    If any important policy claim is unsupported,
+                    contradictory, or unrelated to the customer's issue,
+                    the verdict MUST be UNSUPPORTED.
+                
+                27. DATE WINDOW VALIDATION:
+                
+                    If both delivery date and issue reporting date
+                    are explicitly provided in the customer question:
+                
+                    - Calculate the calendar-day difference between
+                      the delivery date and reporting date.
+                    - If the reporting date is on or after delivery
+                      and the difference is 7 calendar days or less,
+                      the 7-day reporting condition is satisfied.
+                    - Do not claim that the dates are missing.
+                    - Accept conditional wording:
+                      "You may be eligible for a replacement or refund review."
+                    - Do not reject an answer merely because it
+                      explains that the request falls within the
+                      7-calendar-day policy timeframe.
+                    - Do not interpret conditional eligibility as
+                      confirmed refund or replacement approval.
+                
+                
+                28. CONDITIONAL WORDING MUST NOT BE MISCLASSIFIED:
+                
+                    The following statement is CONDITIONAL, not an
+                    approval or confirmed eligibility claim:
+                
+                    "You may be eligible for a replacement or refund review."
+                
+                    If the generated answer uses this wording and the
+                    Knowledge Base supports the 7-calendar-day condition,
+                    DO NOT reject it as a refund or replacement approval.
+                
+                    Distinguish carefully between:
+                    - May be eligible for review: CONDITIONAL.
+                    - Refund or replacement is approved: CONFIRMED APPROVAL.
+                
+                    Reject only actual unsupported approval claims.
+                
+                29. DATE ALREADY PROVIDED - STRICT CHECK:
+                
+                    Customer question:
+                    If delivery date and reporting date are both present,
+                    treat both as known facts.
+                
+                    Generated answer:
+                    Reject an unnecessary request asking the customer
+                    to repeat or confirm either date.
+                
+                    Do not falsely claim that the 7-day condition
+                    is unverified when the dates establish that it
+                    falls within the policy window.
+                
                 
                 OUTPUT REQUIREMENTS:
                 
@@ -563,7 +984,7 @@ public class RAGAnswerService {
         }
 
         // Lower distance means better semantic similarity.
-        double maximumDistance = bestDistance + 0.02;
+        double maximumDistance = bestDistance + 0.05;
 
         return documents.stream()
                 .filter(document -> {

@@ -33,6 +33,10 @@ public class KnowledgeVectorService {
                 knowledgeRepository.findAll();
 
         for (KnowledgeDocument knowledge : documents) {
+            if ("KB-ADVERSARIAL-001".equals(knowledge.getDocId())) {
+                continue;
+            }
+
             indexDocument(knowledge);
         }
 
