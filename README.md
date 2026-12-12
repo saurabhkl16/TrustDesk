@@ -1,57 +1,153 @@
 # TrustDesk – AI Support Operations Agent
 
-An AI-powered customer support operations platform built using Java 21, Spring Boot and Angular.
-
 ## Overview
 
-TrustDesk helps support agents analyze customer tickets, retrieve company policies, generate AI-powered responses with citations, and recommend actions with human approval.
+TrustDesk is an AI-powered customer support operations platform built using Java, Spring Boot, Spring AI, PostgreSQL, PGVector, and Ollama.
 
-## Tech Stack
+The platform helps customer support teams manage tickets, classify customer issues, retrieve relevant company policies, generate AI-assisted responses, and handle sensitive actions through a human approval workflow.
 
-- Java 21
-- Spring Boot
-- Spring Data JPA
-- PostgreSQL
-- Angular 21 (Frontend – planned)
-- Spring AI (planned)
-- Docker (planned)
+The main goal of TrustDesk is to make customer support operations faster, safer, and more reliable using AI.
 
-## Architecture
+## Features
 
-TrustDesk follows a modular monolithic architecture with separate modules for:
+### 1. Ticket Management
+- Manage customer support tickets.
+- Retrieve ticket information through backend APIs.
+- Process customer messages through the support workflow.
 
-- Customer Management
-- Order Management
-- Ticket Management
-- AI Processing
-- Knowledge Base and RAG
-- Human Approval Workflow
-- AI Guardrails
-- Evaluation and Tracing
+### 2. AI Ticket Triage
+- Automatically classify customer issues.
+- Identify ticket priority.
+- Detect safety-related and sensitive issues.
+- Determine whether escalation is required.
 
-## Project Structure
+### 3. Knowledge Management
+- Create knowledge documents.
+- Retrieve knowledge documents.
+- Update existing knowledge documents.
+- Delete knowledge documents.
+- Maintain company support policies and documentation.
+
+### 4. Retrieval-Augmented Generation (RAG)
+- Retrieve relevant knowledge using vector similarity search.
+- Generate AI responses using retrieved policy documents.
+- Provide knowledge-base citations.
+- Validate generated answers against retrieved knowledge.
+- Avoid unsupported policy claims.
+
+### 5. AI Safety Guardrails
+- Detect prompt injection attempts.
+- Detect malicious instructions inside retrieved documents.
+- Prevent unsupported AI responses.
+- Escalate unsafe or unsupported requests.
+
+### 6. Human Approval Workflow
+- Create approval requests for sensitive actions.
+- Approve or reject pending requests.
+- Track approval status.
+- Require human approval before initiating refund reviews.
+
+### 7. Safe Tool Actions
+- Execute approved operational actions.
+- Maintain idempotency to prevent duplicate actions.
+- Record action execution results.
+- Refund review initiation does not execute an actual payment or refund.
+
+### 8. AI Tracing and Evaluation
+- Store AI workflow traces.
+- Retrieve traces associated with tickets.
+- Run evaluation cases to assess AI workflow behavior.
+
+### 9. Authentication
+- Configurable demo authentication.
+- Protect backend API access.
+
+## Technology Stack
+
+| Technology | Purpose |
+|---|---|
+| Java 21 | Programming Language |
+| Spring Boot | Backend Framework |
+| Spring AI | AI Integration |
+| Spring Data JPA | Database Operations |
+| PostgreSQL | Relational Database |
+| PGVector | Vector Storage |
+| Ollama | Local AI Model Runtime |
+| nomic-embed-text | Embedding Model |
+| llama3.2:3b | Chat Model |
+| Gradle | Build Tool |
+| JUnit 5 | Unit Testing |
+| Mockito | Mock Testing |
+| JaCoCo | Code Coverage |
+
+## System Architecture
 
 ```text
-trustdesk-backend/
-├── src/
-│   ├── main/
-│   │   ├── java/com/trustdesk/
-│   │   └── resources/
-│   └── test/
-├── build.gradle
-├── settings.gradle
-└── README.md
+Customer
+   |
+   v
+Support Ticket
+   |
+   v
+Ticket Triage
+   |
+   v
+Support Workflow
+   |
+   +----------------------+
+   |                      |
+   v                      v
+Knowledge Retrieval   Safety Guardrails
+   |                      |
+   v                      |
+PostgreSQL + PGVector     |
+   |                      |
+   +----------+-----------+
+              |
+              v
+       RAG Answer Generation
+              |
+              v
+       Grounded AI Response
+              |
+              v
+       Suggested Action
+              |
+              v
+       Human Approval
+              |
+              v
+       Approved Tool Action
 ```
 
-## Local Setup
+## Prerequisites
 
-### Prerequisites
+Install the following software:
 
-- Java 21
+- Java Development Kit (JDK) 21
 - PostgreSQL
-- Gradle Wrapper
+- PGVector PostgreSQL extension
+- Ollama
+- Git
 
-### Database Configuration
+## Ollama Setup
+
+Install Ollama and download the required models.
+
+```bash
+ollama pull nomic-embed-text
+ollama pull llama3.2:3b
+```
+
+Start Ollama before running AI-related backend features.
+
+Ollama default URL:
+
+```text
+http://localhost:11434
+```
+
+## Database Setup
 
 Create a PostgreSQL database:
 
@@ -59,51 +155,152 @@ Create a PostgreSQL database:
 CREATE DATABASE trustdesk_db;
 ```
 
-Configure `src/main/resources/application.properties`:
+Ensure that the PGVector extension is available in your PostgreSQL installation.
 
-```properties
-spring.application.name=trustdesk
-spring.datasource.url=jdbc:postgresql://localhost:5432/trustdesk_db
-spring.datasource.username=postgres
-spring.datasource.password=${DB_PASSWORD}
-spring.jpa.hibernate.ddl-auto=update
+The application uses the following vector configuration:
+
+- Vector table: `vector_store`
+- Embedding dimensions: `768`
+- Distance type: `COSINE_DISTANCE`
+- Index type: `HNSW`
+
+## Environment Configuration
+
+Configure the following environment variables:
+
+| Variable | Description |
+|---|---|
+| DB_USERNAME | PostgreSQL username |
+| DB_PASSWORD | PostgreSQL password |
+| TRUSTDESK_AUTH_USERNAME | Demo authentication username |
+| TRUSTDESK_AUTH_PASSWORD | Demo authentication password |
+
+The local PostgreSQL connection URL is:
+
+```text
+jdbc:postgresql://localhost:1998/trustdesk_db
 ```
 
-Set the database password in your environment before starting the application.
+Never commit database passwords, authentication credentials, or other secrets to GitHub.
 
-### Run Application
+## Run the Backend
 
-Windows PowerShell:
+Clone the repository:
+
+```bash
+git clone YOUR_GITHUB_REPOSITORY_URL
+```
+
+Navigate to the backend project directory:
+
+```bash
+cd trustdesk
+```
+
+Run the application on Windows:
 
 ```powershell
-$env:DB_PASSWORD="YOUR_PASSWORD"
 .\gradlew.bat bootRun
 ```
 
-## Health Check
+Run the application on macOS/Linux:
 
-```http
-GET http://localhost:8080/api/health
+```bash
+./gradlew bootRun
 ```
 
-## Development Status
+Make sure PostgreSQL and Ollama are running before starting the application.
 
-- [x] Spring Boot project initialization
-- [x] PostgreSQL database setup
-- [ ] Customer management
-- [ ] Order management
-- [ ] Ticket management
-- [ ] AI ticket triage
-- [ ] RAG-based knowledge retrieval
-- [ ] AI response drafting
-- [ ] Human approval workflow
-- [ ] AI guardrails and evaluation
-- [ ] Angular dashboard
+## Build the Project
 
-## Security
+Windows:
 
-Never commit database passwords, API keys, JWT secrets, or other credentials to GitHub.
+```powershell
+.\gradlew.bat clean build
+```
+
+macOS/Linux:
+
+```bash
+./gradlew clean build
+```
+
+## Automated Testing
+
+Run all automated tests:
+
+```powershell
+.\gradlew.bat test
+```
+
+The project uses JUnit 5 and Mockito for automated testing.
+
+Test source files are maintained separately under:
+
+```text
+src/test/java/com/airtribe/trustdesk/
+```
+
+## Code Coverage Report
+
+The project uses JaCoCo for code coverage reporting.
+
+Generate the report:
+
+```powershell
+.\gradlew.bat clean test
+```
+
+Open the HTML report:
+
+```text
+build/reports/jacoco/test/html/index.html
+```
+
+## Project Structure
+
+```text
+trustdesk/
+|
+├── src/
+|   |
+|   ├── main/
+|   |   |
+|   |   ├── java/com/airtribe/trustdesk/
+|   |   |   |
+|   |   |   ├── ai/
+|   |   |   ├── approval/
+|   |   |   ├── auth/
+|   |   |   ├── knowledge/
+|   |   |   ├── ticket/
+|   |   |   └── toolaction/
+|   |   |
+|   |   └── resources/
+|   |       └── application.properties
+|   |
+|   └── test/
+|       └── java/com/airtribe/trustdesk/
+|
+├── build.gradle
+├── settings.gradle
+└── README.md
+```
+
+## Security and Safety Principles
+
+- AI responses are grounded in retrieved knowledge.
+- Prompt injection attempts are checked using safety guardrails.
+- Malicious knowledge content is detected.
+- Unsupported responses can be escalated.
+- Sensitive actions require human approval.
+- Approved refund review actions do not directly process payments.
+
+## Project Status
+
+TrustDesk backend includes ticket management, AI triage, knowledge management, RAG-based answer generation, safety guardrails, approval workflows, tool actions, AI tracing, and evaluation functionality.
+
+Automated tests and JaCoCo coverage reporting are configured.
 
 ## License
 
-To be decided.
+This project was developed as part of an AI Software Engineering learning program.

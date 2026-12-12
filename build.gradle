@@ -2,6 +2,7 @@ plugins {
 	id 'java'
 	id 'org.springframework.boot' version '4.2.0'
 	id 'io.spring.dependency-management' version '1.1.7'
+	id 'jacoco'
 }
 
 group = 'com.airtribe'
@@ -43,8 +44,34 @@ dependencies {
 	implementation 'org.springframework.ai:spring-ai-starter-model-ollama'
 
 	implementation 'com.fasterxml.jackson.core:jackson-databind'
+
+	// Spring Security
+	implementation 'org.springframework.boot:spring-boot-starter-security'
+
+// JWT
+	implementation 'io.jsonwebtoken:jjwt-api:0.13.0'
+	runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.13.0'
+
 }
 
 tasks.named('test') {
 	useJUnitPlatform()
+}
+
+jacoco {
+	toolVersion = "0.8.14"
+}
+
+tasks.named('test') {
+	finalizedBy tasks.named('jacocoTestReport')
+}
+
+tasks.named('jacocoTestReport') {
+	dependsOn tasks.named('test')
+
+	reports {
+		html.required = true
+		xml.required = true
+		csv.required = false
+	}
 }

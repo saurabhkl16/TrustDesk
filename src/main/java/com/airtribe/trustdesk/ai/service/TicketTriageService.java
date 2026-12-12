@@ -80,7 +80,7 @@
             String message = customerMessage.toLowerCase();
     
             // Critical product safety issue
-            if (message.contains("swollen battery")
+            if ((message.contains("battery") && message.contains("swollen"))
                     || message.contains("battery swelling")) {
     
                 return new TicketTriageResponse(
@@ -170,6 +170,19 @@
             if (trackingNotMoving && prolongedDelay) {
                 return new TicketTriageResponse(
                         "shipping",
+                        "high",
+                        false,
+                        null
+                );
+            }
+
+            // Double charge / billing issue
+            if (message.contains("double charge")
+                    || message.contains("charged twice")
+                    || message.contains("duplicate charge")) {
+
+                return new TicketTriageResponse(
+                        "billing",
                         "high",
                         false,
                         null

@@ -3,6 +3,10 @@ package com.airtribe.trustdesk.ai.controller;
 
 import com.airtribe.trustdesk.ai.dto.SupportWorkflowResponse;
 import com.airtribe.trustdesk.ai.service.SupportWorkflowService;
+
+import jakarta.validation.constraints.NotBlank;
+
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -17,21 +21,25 @@ public class SupportWorkflowController {
     }
 
     public record SupportRequest(
-            String customerMessage,
+            @NotBlank(message = "Ticket ID is required")
+            String ticketId,
             Integer topK
     ) {}
 
     @PostMapping("/process")
-    public SupportWorkflowResponse processCustomerMessage(
+    public ResponseEntity<SupportWorkflowResponse> processTicket(
             @RequestBody SupportRequest request) {
 
-        int topK = request.topK() != null
-                ? request.topK()
-                : 5;
+        int topK = request.topK() == null
+                ? 5
+                : Math.max(1, Math.min(request.topK(), 20));
 
-        return supportWorkflowService.processCustomerMessage(
-                request.customerMessage(),
-                topK
-        );
+        SupportWorkflowResponse response =
+                supportWorkflowService.processTicket(
+                        request.ticketId(),
+                        topK
+                );
+
+        return ResponseEntity.ok(response);
     }
 }
